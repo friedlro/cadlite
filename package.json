@@ -1,14 +1,16 @@
 {
   "name": "cadlite",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Parametrisches 3D-CAD mit Slicer für den 3D-Druck",
   "main": "main.js",
   "scripts": {
     "build": "node build.mjs",
     "start": "node build.mjs --dev && electron . --no-sandbox",
-    "test": "node --experimental-default-type=module test/engine.test.mjs",
+    "test": "node --experimental-default-type=module test/engine.test.mjs && node --experimental-default-type=module test/extras.test.mjs && node --experimental-default-type=module test/mcp.test.mjs",
     "dist": "node build.mjs && electron-builder",
     "release": "node build.mjs && electron-builder --publish always",
+    "test:extras": "node --experimental-default-type=module test/extras.test.mjs",
+    "mcp": "node --experimental-default-type=module mcp/server.mjs",
     "test:slicer": "node --experimental-default-type=module test/slicer.test.mjs"
   },
   "keywords": [],

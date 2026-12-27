@@ -9,12 +9,15 @@ Kern: OpenCascade (über [replicad](https://replicad.xyz)), Oberfläche: Electro
 - Skizzen mit Maßen und Constraints, Skizzieren auf Flächen
 - Quader, Zylinder, Kugel, Kegel, Rotation, Press/Pull, Loft, Sweep (auch Feder), Gewinde
 - Verrunden, Fase, Aushöhlen, Bohrung, Spiegeln, Muster
-  
-- Mehrere Körper mit Vereinigen, Abziehen, Schnittmenge
+- Mehrere Körper mit Vereinigen, Abziehen, Schnittmenge, Teilen an einer Ebene
+- Schräge (Formschräge), Blechteile mit Flachmuster (DXF), Konfigurationen, Einheiten in Ausdrücken
+- Baugruppen: Dreh-/Schiebegelenke, Interferenzprüfung, Bewegungsstudie
+- Masseneigenschaften (Volumen, Gewicht, Schwerpunkt)
 - Auswahl per Klick auf Kanten und Flächen, die auch nach Änderungen erhalten bleibt
 - ViewCube, Schnittansicht, Überhang-Anzeige, automatische Druckausrichtung
 - Slicer mit Schichtvorschau, Stützen, Skirt/Brim, eigenem Start-/End-G-Code, Bett-Mesh, Lüfter-Schalter
-- Export: STL, 3MF, STEP, G-Code; Projektdateien `.cadlite`
+- Export: STL, 3MF, STEP, OBJ, GLB, G-Code; Import: STEP; Projektdateien `.cadlite`
+- MCP-Server für KI-Agenten (`docs/MCP.md`)
 - Eingebaute Update-Funktion über GitHub Releases
 
 ## Installation

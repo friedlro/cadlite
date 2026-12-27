@@ -54,6 +54,13 @@ Gemeinsame Felder: `id`, `type`, `name`, `suppressed`, bei Grundkörpern und Ski
 - **Constraints:** `solvePoly` löst Linienzüge mit Newton-Verfahren (Minimum-Norm-Schritt, numerische Jacobi-Matrix, Rang → Freiheitsgrade). `sketchEval` liefert die ausgewerteten Formen mit Namen und Variablen.
 - Meshing: `meshShape`, `meshStats`, `toBinarySTL`; 3MF in `threemf.js`; STEP über replicad.
 
+## Weitere Module (ab 1.2)
+- `src/sheet.js`: Blech-Mathematik (Querschnitt mit Bögen, Abwicklung, DXF), ohne OpenCascade.
+- `src/extras.js`: Masseneigenschaften, OBJ/GLB, Interferenz, Bewegungsstudie.
+- `mcp/server.mjs`: MCP-Server auf Basis der Engine (stdout gehört dem Protokoll, OpenCascade-Ausgaben gehen nach stderr).
+- Neue Feature-Typen: `draft` (BRepOffsetAPI_DraftAngle), `split`, `joint` (verschiebt/dreht einen Körper), `sheet`, `import` (STEP, Base64 im Dokument; vor `rebuild` einmal `await preloadImports(doc)`).
+- `doc.configs` / `doc.activeConfig`: Parameterüberschreibungen. `rebuild` liefert zusätzlich `bodyShapes`.
+
 ## Slicer (`src/slicer.js`)
 `slice(mesh, opts, onProgress)` → `{ gcode, layers, preview, time, filamentMm, grams, count }`.
 Pipeline: Dreiecke schneiden → Schleifen verbinden → Clipper (Even-Odd, bereinigt) → Wände (Offset) → Haut (Differenzen zu Nachbarschichten) → Füllung (Linienscharen, geschnitten mit Clipper) → Stützen (von oben nach unten, mit Abstand zum Modell) → Pfadreihenfolge (nächster Nachbar) → G-Code. `analyzeOrientations` bewertet die sechs Hauptlagen nach Überhangfläche, Kontaktfläche und Höhe. Mesh-Koordinaten in mm, Modell mittig im XY-Ursprung; der G-Code verschiebt um die halbe Bettgröße.

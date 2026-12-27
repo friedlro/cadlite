@@ -80,11 +80,41 @@ Bei Quader, Zylinder, Kugel, Kegel und Skizze die Operation **Neuer Körper** w�
 ## 9. Slicer
 Siehe [Slicer-Handbuch](Slicer.md).
 
-## 10. Updates
+## 10. Weitere Werkzeuge (ab Version 1.2)
+
+### Masse
+Knopf **Masse**: Volumen, Gewicht, Oberfläche und Schwerpunkt, gesamt und je Körper. Material (PLA, PETG, ABS, Aluminium, Stahl …) oder eigene Dichte wählbar. Das Gewicht gilt für massives Material; gedruckt ist das Teil leichter.
+
+### Schräge und Teilen
+- **Schräge**: neigt die Seitenflächen um einen Winkel zur Entformrichtung. Positiv macht das Teil nach oben schmaler. Die „neutrale Ebene“ (Höhe) bleibt unverändert. Alle Seitenflächen oder einzelne per Klick.
+- **Teilen**: schneidet den aktiven Körper an einer Ebene. „Beide“ ergibt zwei Körper, sonst bleibt eine Seite.
+
+### Konfigurationen und Einheiten
+Unter den Parametern: **Konfig.** wählen oder mit ＋ eine neue aus den aktuellen Werten anlegen. Werte ändern gilt dann nur für die gewählte Konfiguration; „Standard“ zeigt die Basiswerte. In Feldern gehen Einheiten: `2 cm`, `1.5 in`, `10 ft`, `90 deg`, `1 rad` (Länge in mm, Winkel in Grad).
+
+### Blech
+Feature **Blech**: Die Mittellinie des Blechs als Punkte `x z` (je Zeile), dazu Dicke, innerer Biegeradius, Breite und K-Faktor (0,44 üblich). Die Ecken werden zu Biegungen. Unter den Feldern steht die Abwicklung; **Flachmuster als DXF** speichert Kontur und Biegelinien. Schenkel müssen mindestens so lang sein wie der Biegeanteil (sonst Fehlermeldung).
+
+### Gelenke und Baugruppe
+1. Mit „Neuer Körper“ weitere Teile anlegen.
+2. **Gelenk** wählen: Körper, Art (Dreh- oder Schiebegelenk), Drehpunkt, Achse und Wert. Den Wert als Parameter angeben, z. B. `winkel`.
+3. **Baugruppe**: prüft Überschneidungen und fährt in der **Bewegungsstudie** einen Parameter von … bis … durch. Ein Klick auf eine Zeile übernimmt den Wert.
+
+### Import und Export
+**Import** liest STEP-Dateien als Körper. Zusätzlich zu STL, 3MF und STEP gibt es **OBJ** und **GLB**.
+
+### MCP-Server
+Siehe `docs/MCP.md`.
+
+## 11. Updates
 Siehe [Updates und Releases](Updates-und-Releases.md). Kurz: Knopf **Update** in der Gruppe „Datei“; beim Start prüft CadLite zusätzlich im Hintergrund.
 
-## 11. Bekannte Grenzen
+## 12. Bekannte Grenzen
 - Constraints nur für Linienzüge, nicht zwischen verschiedenen Formen.
 - Sweep mit Linienzug hat scharfe Ecken (Übergang „rund“ nur an Knicken).
 - Berechnung läuft im Hauptthread; bei sehr vielen Features kurz träge.
 - Überlappende Körper werden im Slicer als Vereinigung mit Even-Odd-Regel behandelt; vorher *Kombinieren*.
+
+- STEP-Import liefert Körper ohne Verlauf; Skizzen daraus entstehen nicht. STL lässt sich nicht importieren.
+- Blech: gerade Profile mit Biegungen in einer Ebene, keine Ecken-Reliefs oder Laschen.
+- Gelenke bewegen Körper nur; es gibt keine automatische Kopplung mehrerer Gelenke.

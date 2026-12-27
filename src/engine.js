@@ -1,17 +1,22 @@
 // CadLite Engine: parametrische Feature-Historie auf Basis von replicad / OpenCascade
 import * as R from "replicad";
+import { sheetOutline, sheetFlat, parsePts } from "./sheet.js";
 
 export const PLANES = ["XY", "XZ", "YZ"];
 
 // ---------- Ausdrücke / Parameter ----------
 const MATH_NAMES = ["sin", "cos", "tan", "asin", "acos", "atan", "sqrt", "abs", "min", "max", "pow", "round", "floor", "ceil", "PI", "atan2", "log", "exp"];
 
+const UNITS = { mm: 1, cm: 10, m: 1000, in: 25.4, inch: 25.4, ft: 304.8, deg: 1, rad: 180 / Math.PI };
 export function evalExpr(v, params = {}) {
   if (typeof v === "number") return v;
   if (typeof v === "boolean") return v ? 1 : 0;
   const src = String(v ?? "").trim().replace(/,/g, ".");
   if (src === "") return 0;
   if (/^-?\d+(\.\d+)?$/.test(src)) return parseFloat(src);
+  // Einheiten: 10 cm, 2 in, 45 deg, 1.5 rad  -> mm bzw. Grad
+  const usrc = src.replace(/(\d+(?:\.\d+)?|\))\s*(mm|cm|m|inch|in|ft|deg|rad)\b(?![\w(])/g, (_, a, u) => a + "*" + UNITS[u]);
+  if (usrc !== src) return evalExpr(usrc, params);
   // nur Zahlen, Namen, Operatoren erlauben
   if (!/^[\w\s+\-*/%().^]*$/.test(src)) throw new Error(`Ungültiger Ausdruck: ${src}`);
   const pnames = Object.keys(params);
@@ -117,7 +122,24 @@ export const DEFAULTS = {
   thread: () => ({ type: "thread", name: "Gewinde", op: "join", mode: "ext", x: 0, y: 0, z: 0, r: 5, pitch: 1.5, len: 15, depth: 0.9 }),
   combine: () => ({ type: "combine", name: "Kombinieren", target: 1, cop: "fuse" }),
   select: () => ({ type: "select", name: "Körper wählen", target: 1 }),
+  draft: () => ({ type: "draft", name: "Schräge", sel: "sides", refs: [], angle: 3, neutral: 0, dir: "z" }),
+  split: () => ({ type: "split", name: "Teilen", plane: "XY", offset: 10, keep: "both" }),
+  sheet: () => ({ type: "sheet", name: "Blech", op: "join", pts: "0 0\n40 0\n40 25", t: 2, r: 2, w: 30, k: 0.44 }),
+  joint: () => ({ type: "joint", name: "Gelenk", target: 2, jtype: "rev", px: 0, py: 0, pz: 0, ax: 0, ay: 0, az: 1, value: 0 }),
+  import: () => ({ type: "import", name: "Import", op: "join", data: "", x: 0, y: 0, z: 0 }),
 };
+
+// ---------- STEP-Import: wird einmal asynchron geladen und dann zwischengespeichert ----------
+const IMPORTS = new Map();
+export async function preloadImports(doc) {
+  for (const f of doc.features) {
+    if (f.type !== "import" || !f.data) continue;
+    const key = f.id + ":" + f.data.length;
+    if (IMPORTS.has(key)) continue;
+    const bin = Uint8Array.from(atob(f.data), (c) => c.charCodeAt(0));
+    IMPORTS.set(key, await R.importSTEP(new Blob([bin])));
+  }
+}
 
 // ---------- Hilfsfunktionen ----------
 const bb = (shape) => {
@@ -492,6 +514,44 @@ export function applyFeature(cur, f, P) {
       const cy = f.center ? -(min[1] + max[1]) / 2 : 0;
       return cur.translate(cx, cy, -min[2]);
     }
+    case "draft": {
+      if (!cur) throw new Error("Kein Körper vorhanden");
+      const ang = N("angle");
+      if (!ang) throw new Error("Winkel ist 0");
+      const oc = R.getOC();
+      const dv = f.dir === "x" ? [1, 0, 0] : f.dir === "y" ? [0, 1, 0] : [0, 0, 1];
+      let faces;
+      if (f.sel === "picked") {
+        if (!f.refs?.length) throw new Error("Keine Fläche gewählt – „Fläche wählen“ klicken");
+        const hs = matchFaces(cur, f.refs);
+        if (hs.includes(null)) throw new Error("Gewählte Fläche nicht mehr gefunden – bitte neu wählen");
+        faces = cur.faces.filter((fc) => hs.includes(fc.hashCode));
+      } else {
+        faces = cur.faces.filter((fc) => { const n = fc.normalAt(); return Math.abs(n.x * dv[0] + n.y * dv[1] + n.z * dv[2]) < 0.02 && /plane|cylinder|cone/i.test(String(fc.geomType)); });
+      }
+      if (!faces.length) throw new Error("Keine passenden Flächen");
+      const dir = new oc.gp_Dir(...dv);
+      const neutral = new oc.gp_Pln(new oc.gp_Pnt(dv[0] * N("neutral"), dv[1] * N("neutral"), dv[2] * N("neutral")), dir);
+      const d = new oc.BRepOffsetAPI_DraftAngle(cur.wrapped);
+      for (const fc of faces) if (!d.Add(fc.wrapped, dir, (ang * Math.PI) / 180, neutral, true)) { /* einzelne Fläche nicht schrägbar */ }
+      d.Build(new oc.Message_ProgressRange());
+      if (!d.IsDone()) throw new Error("Schräge nicht möglich (Winkel zu groß oder Fläche ungeeignet)");
+      return R.cast(d.Shape());
+    }
+    case "sheet": {
+      const t = N("t"), r = N("r"), w = N("w");
+      if (t <= 0 || w <= 0 || r < 0) throw new Error("Blech: Dicke und Breite müssen > 0 sein");
+      const pts = parsePts(f.pts), o = sheetOutline(pts, t, r);
+      let dr = R.draw(o.start);
+      for (const op of o.ops) dr = op.k === "line" ? dr.lineTo(op.to) : dr.threePointsArcTo(op.to, op.mid);
+      const s = dr.close().sketchOnPlane("XZ").extrude(w).translate(0, w, 0);
+      return combine(cur, s, f.op);
+    }
+    case "import": {
+      const sh = IMPORTS.get(f.id + ":" + (f.data || "").length);
+      if (!sh) throw new Error("Import: Datei nicht geladen (STEP-Datei neu importieren)");
+      return combine(cur, sh.clone().translate(N("x"), N("y"), N("z")), f.op);
+    }
     default:
       throw new Error("Unbekanntes Feature: " + f.type);
   }
@@ -507,13 +567,14 @@ export function rebuild(doc, upTo = Infinity, captureBefore = null) {
   const P = {};
   // Parameter in Reihenfolge auswerten (spätere dürfen frühere nutzen)
   const errors = {};
+  const cfg = doc.configs?.[doc.activeConfig ?? -1]?.values || {};
   for (const p of doc.params || []) {
-    try { P[p.name] = evalExpr(p.value, P); } catch (e) { errors["param:" + p.name] = e.message; P[p.name] = 0; }
+    try { P[p.name] = evalExpr(p.name in cfg ? cfg[p.name] : p.value, P); } catch (e) { errors["param:" + p.name] = e.message; P[p.name] = 0; }
   }
   let cur = null, base = null, curNo = 0, nextNo = 1;
   let stash = []; // {no, shape} – weitere Körper
   const status = {}, bodyNo = {};
-  const BODY_TYPES = ["box", "cylinder", "sphere", "cone", "sketch"];
+  const BODY_TYPES = ["box", "cylinder", "sphere", "cone", "sketch", "sheet", "import"];
   const allShapes = () => [cur, ...stash.map((b2) => b2.shape)].filter(Boolean);
   doc.features.forEach((f, i) => {
     if (f.suppressed || i > upTo) return;
@@ -537,6 +598,30 @@ export function rebuild(doc, upTo = Infinity, captureBefore = null) {
           const res = op === "cut" ? cur.cut(other.shape) : op === "intersect" ? cur.intersect(other.shape) : cur.fuse(other.shape);
           cur = res;
         }
+      } else if (f.type === "split") {
+        if (!cur) throw new Error("Kein Körper vorhanden");
+        const { min, max } = bb(cur), L = Math.hypot(max[0] - min[0], max[1] - min[1], max[2] - min[2]) * 3 + 100;
+        const pl = resolvePlane(f.plane), off = evalExpr(f.offset, P);
+        const half = (neg) => {
+          let h = R.makeBaseBox(L, L, L);
+          if (neg) h = h.rotate(180, [0, 0, 0], [1, 0, 0]);
+          const n = pl.n, ax = cross([0, 0, 1], n);
+          if (Math.hypot(...ax) > 1e-9) h = h.rotate((Math.acos(Math.max(-1, Math.min(1, n[2]))) * 180) / Math.PI, [0, 0, 0], norm(ax));
+          else if (n[2] < 0) h = h.rotate(180, [0, 0, 0], [1, 0, 0]);
+          const o = f.plane && typeof f.plane !== "string" ? pl.o : [0, 0, 0];
+          return h.translate(o[0] + n[0] * off, o[1] + n[1] * off, o[2] + n[2] * off);
+        };
+        const keep = f.keep || "both";
+        const pos = keep !== "neg" ? cur.clone().intersect(half(false)) : null;
+        const neg = keep !== "pos" ? cur.clone().intersect(half(true)) : null;
+        if (keep === "pos") cur = pos; else if (keep === "neg") cur = neg;
+        else { cur = pos; stash.push({ no: nextNo++, shape: neg }); }
+      } else if (f.type === "joint") {
+        const t = Math.round(evalExpr(f.target, P)), val = evalExpr(f.value, P);
+        const o = [evalExpr(f.px, P), evalExpr(f.py, P), evalExpr(f.pz, P)], ax = norm([evalExpr(f.ax, P), evalExpr(f.ay, P), evalExpr(f.az, P)]);
+        const mv = (sh) => (f.jtype === "slide" ? sh.translate(ax[0] * val, ax[1] * val, ax[2] * val) : sh.rotate(val, o, ax));
+        if (t === curNo) cur = mv(cur);
+        else { const k = stash.findIndex((b2) => b2.no === t); if (k < 0) throw new Error("Körper " + t + " gibt es nicht"); stash[k] = { no: t, shape: mv(stash[k].shape) }; }
       } else if (f.type === "place" && stash.length) {
         const all = allShapes(); let mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9];
         for (const sh of all) { const { min, max } = bb(sh); for (let q = 0; q < 3; q++) { mn[q] = Math.min(mn[q], min[q]); mx[q] = Math.max(mx[q], max[q]); } }
@@ -554,8 +639,9 @@ export function rebuild(doc, upTo = Infinity, captureBefore = null) {
     }
   });
   const parts = allShapes();
-  const shape = parts.length > 1 ? R.makeCompound(parts) : cur;
-  return { shape, errors, status, params: P, base, bodyNo, count: nextNo - 1, bodies: [curNo ? { no: curNo, active: true } : null, ...stash.map((b2) => ({ no: b2.no }))].filter(Boolean) };
+  const shape = parts.length > 1 ? R.makeCompound(parts.map((q) => q.clone())) : cur;
+  const bodyShapes = [cur ? { no: curNo, shape: cur } : null, ...stash].filter(Boolean);
+  return { shape, bodyShapes, errors, status, params: P, base, bodyNo, count: nextNo - 1, bodies: [curNo ? { no: curNo, active: true } : null, ...stash.map((b2) => ({ no: b2.no }))].filter(Boolean) };
 }
 
 // ---------- Mesh ----------

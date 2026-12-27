@@ -84,3 +84,15 @@ input.bad{border-color:var(--err);color:var(--err)}
 #slicer .bar{height:6px;background:#1b2028;border-radius:3px;overflow:hidden}#slicer .bar i{display:block;height:100%;background:var(--accent);width:0}
 #slicer .leg span{display:inline-block;margin-right:8px}#slicer .leg b{display:inline-block;width:9px;height:9px;margin-right:3px;border-radius:2px}
 #clipbar select{width:auto}#clipbar #clipVal{min-width:92px;white-space:nowrap}#clipbar label{white-space:nowrap;display:flex;gap:4px;align-items:center}
+
+#cfgbar{display:flex;gap:4px;align-items:center;margin:6px 10px}
+#cfgbar label{flex:1;display:flex;gap:6px;align-items:center}
+#cfgbar select{flex:1;min-width:0}
+#infoPanel{position:absolute;left:50%;top:48px;transform:translateX(-50%);width:min(560px,92%);max-height:78%;overflow:auto;background:var(--panel,#1f2430);border:1px solid var(--line,#39414f);border-radius:8px;padding:10px 14px;box-shadow:0 8px 30px #0008;z-index:30}
+#infoPanel h4{margin:0 0 8px;display:flex;justify-content:space-between;align-items:center}
+#infoPanel table{width:100%;border-collapse:collapse;margin:6px 0}
+#infoPanel td,#infoPanel th{padding:3px 6px;border-bottom:1px solid var(--line,#39414f);text-align:left}
+#infoPanel .bad{color:#ff7b72}#infoPanel .ok{color:#7ee787}
+#infoPanel .row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0}
+#infoPanel input,#infoPanel select{max-width:110px}
+#infoPanel tr.clk{cursor:pointer}#infoPanel tr.clk:hover{background:#ffffff12}

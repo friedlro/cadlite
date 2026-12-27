@@ -6,7 +6,9 @@ import * as R from "replicad";
 import { LineSegments2 } from "three/examples/jsm/lines/LineSegments2.js";
 import { LineSegmentsGeometry } from "three/examples/jsm/lines/LineSegmentsGeometry.js";
 import { LineMaterial } from "three/examples/jsm/lines/LineMaterial.js";
-import { rebuild, meshShape, meshStats, toBinarySTL, DEFAULTS, newId, evalExpr, planeToWorld, worldToPlane, planeNormal, planeFromFace, matchEdges, matchFaces, edgeDesc, faceDesc, sketchEval } from "./engine.js";
+import { preloadImports, rebuild, meshShape, meshStats, toBinarySTL, DEFAULTS, newId, evalExpr, planeToWorld, worldToPlane, planeNormal, planeFromFace, matchEdges, matchFaces, edgeDesc, faceDesc, sketchEval } from "./engine.js";
+import { massProps, MATERIALS, toOBJ, toGLB, checkInterference, motionStudy } from "./extras.js";
+import { sheetFlat, parsePts, flatDXF } from "./sheet.js";
 import { toThreeMF } from "./threemf.js";
 
 // ------------------------------------------------------------------ Helfer
@@ -57,6 +59,12 @@ const SCHEMA = {
   thread: { label: "Gewinde", icon: "🔩", f: [["mode", "Art", "s", [["ext", "Außengewinde (Bolzen)"], ["int", "Innengewinde (in Bohrung schneiden)"]]], ["x", "X (Mitte)", "n"], ["y", "Y (Mitte)", "n"], ["z", "Z (unten)", "n"], ["r", "Nennradius", "n"], ["pitch", "Steigung", "n"], ["len", "Länge", "n"], ["depth", "Gewindetiefe", "n"], ["op", "Operation (Außen)", "s", OPS]] },
   combine: { label: "Kombinieren", icon: "⊕", f: () => [["target", "Mit Körper", "s", bodyOpts()], ["cop", "Aktiver Körper …", "s", [["fuse", "vereinigen"], ["cut", "minus gewählter Körper"], ["intersect", "Schnittmenge"]]]] },
   select: { label: "Körper wählen", icon: "☝", f: () => [["target", "Aktiver Körper", "s", bodyOpts()]] },
+  draft: { label: "Schräge", icon: "◢", f: (f) => [["sel", "Flächen", "s", [["sides", "Alle Seitenflächen"], ["picked", "Auswahl per Klick"]]], ["angle", "Winkel ° (+ = oben schmaler)", "n"], ["dir", "Entformrichtung", "s", [["z", "Z (hoch)"], ["x", "X"], ["y", "Y"]]], ["neutral", "Neutrale Ebene (Höhe)", "n"]] },
+  split: { label: "Teilen", icon: "✂️", f: [["plane", "Ebene", "plane"], ["offset", "Abstand zur Ebene", "n"], ["keep", "Behalten", "s", [["both", "Beide (zwei Körper)"], ["pos", "Seite in Normalenrichtung (z. B. oben)"], ["neg", "Gegenseite (z. B. unten)"]]]] },
+  sheet: { label: "Blech", icon: "🔧", f: [["pts", "Mittellinie (x z je Zeile)", "ta"], ["t", "Blechdicke", "n"], ["r", "Innerer Biegeradius", "n"], ["w", "Breite (Y)", "n"], ["k", "K-Faktor (Abwicklung)", "n"], ["op", "Operation", "s", OPS]] },
+  joint: { label: "Gelenk", icon: "🦾", f: (f) => [["target", "Körper", "s", bodyOpts()], ["jtype", "Art", "s", [["rev", "Drehgelenk"], ["slide", "Schiebegelenk"]]], ["value", f.jtype === "slide" ? "Weg (mm)" : "Winkel °", "n"],
+    ["px", "Drehpunkt X", "n"], ["py", "Drehpunkt Y", "n"], ["pz", "Drehpunkt Z", "n"], ["ax", "Achse X", "n"], ["ay", "Achse Y", "n"], ["az", "Achse Z", "n"]] },
+  import: { label: "Import (STEP)", icon: "⤵", f: [["x", "Versatz X", "n"], ["y", "Versatz Y", "n"], ["z", "Versatz Z", "n"], ["op", "Operation", "s", OPS]] },
   place: { label: "Aufs Druckbett", icon: "⤓", f: [["center", "Mittig auf Bett", "b"]] },
 };
 const iconOf = (f) => (f.type === "sketch" && f.mode === "revolve" ? "🌀" : SCHEMA[f.type]?.icon || "•");
@@ -303,6 +311,8 @@ function addFeature(type) {
   if (type === "revolve") { f = { id: newId(), ...DEFAULTS.sketch("XZ"), name: "Rotationskörper", mode: "revolve" }; }
   else f = { id: newId(), ...DEFAULTS[type]() };
   if (type === "combine" || type === "select") { const o = (lastRes?.bodies || []).find((b) => !b.active); if (!o) { setMsg("Dafür braucht es mindestens zwei Körper (Operation „Neuer Körper“ bei einem Feature).", true); undoStack.pop(); return; } f.target = o.no; }
+  if (type === "joint") { const o = (lastRes?.bodies || []).find((b) => !b.active); if (!o) { setMsg("Ein Gelenk braucht mindestens zwei Körper (Operation „Neuer Körper“ bei einem Feature).", true); undoStack.pop(); return; } f.target = o.no; }
+  if (f.type === "draft" || f.type === "split") { /* Standardwerte reichen */ }
   // Skizzen: Name durchnummerieren
   if (f.type === "sketch") f.name = (f.mode === "revolve" ? "Rotation " : "Skizze ") + (doc.features.filter((x) => x.type === "sketch").length + 1);
   if (doc.rb != null) { doc.features.splice(doc.rb + 1, 0, f); doc.rb++; } else doc.features.push(f);
@@ -321,9 +331,9 @@ function renderParams() {
   if (!doc.params.length) box.append(el("div", { class: "hint" }, "z. B. breite = 40 – dann in Feldern „breite/2“ nutzen."));
   doc.params.forEach((p, i) => {
     const n = el("input", { value: p.name, spellcheck: "false", placeholder: "name" });
-    const v = el("input", { value: p.value, spellcheck: "false", placeholder: "Wert", "data-pv": p.name });
-    n.oninput = () => { snapshot("pn" + i); p.name = n.value.replace(/[^A-Za-z0-9_]/g, "").replace(/^(\d)/, "_$1"); scheduleRebuild(300); };
-    v.oninput = () => { snapshot("pv" + i); p.value = /^-?\d+(\.\d+)?$/.test(v.value.replace(",", ".")) ? parseFloat(v.value.replace(",", ".")) : v.value; scheduleRebuild(250); };
+    const v = el("input", { value: cfgVal(p), spellcheck: "false", placeholder: "Wert", "data-pv": p.name });
+    n.oninput = () => { snapshot("pn" + i); const old = p.name; p.name = n.value.replace(/[^A-Za-z0-9_]/g, "").replace(/^(\d)/, "_$1"); (doc.configs || []).forEach((c) => { if (old in c.values && old !== p.name) { c.values[p.name] = c.values[old]; delete c.values[old]; } }); scheduleRebuild(300); };
+    v.oninput = () => { snapshot("pv" + i); const nv = /^-?\d+(\.\d+)?$/.test(v.value.replace(",", ".")) ? parseFloat(v.value.replace(",", ".")) : v.value; const ac = doc.configs?.[doc.activeConfig ?? -1]; if (ac) ac.values[p.name] = nv; else p.value = nv; scheduleRebuild(250); };
     const d = el("button", { class: "mini", title: "Entfernen", onclick: () => { snapshot(); doc.params.splice(i, 1); renderParams(); scheduleRebuild(30); } }, "✕");
     box.append(el("div", { class: "prow" }, n, v, d));
   });
@@ -389,11 +399,13 @@ function renderProps() {
   const onChange = (key, rerender) => {
     if (f.type === "sketch" && (key === "plane" || key === "offset")) { if (sketch) alignCameraToSketch(); drawSketchOverlay(); if ($("#skPlane")) $("#skPlane").value = typeof f.plane === "object" ? "face" : f.plane; }
     if (f.type === "sketch" && key === "mode") rerender = true;
-    if (rerender && ["sketch", "fillet", "chamfer", "shell", "sweep", "loft", "thread", "presspull"].includes(f.type)) renderProps();
+    if (rerender && ["sketch", "fillet", "chamfer", "shell", "sweep", "loft", "thread", "presspull", "draft", "joint"].includes(f.type)) renderProps();
   };
   for (const [key, label, kind, opts] of fields) box.append(el("div", { class: "field" }, el("label", {}, label), control(f, key, kind, opts, onChange)));
   const pb = pickButtons(f); if (pb.length) box.append(el("div", { class: "btnrow" }, ...pb));
   if (f.type === "sketch") renderSketchShapes(box, f);
+  if (f.type === "sheet") renderSheetInfo(box, f);
+  if (f.type === "joint") box.append(el("div", { class: "btnrow" }, el("button", { class: "accent", onclick: () => openAssembly() }, "⚙️ Baugruppe prüfen / Bewegung")));
   box.append(el("div", { class: "btnrow" }, el("button", { onclick: () => deleteFeature(f.id) }, "🗑 Feature löschen")));
   updateErrBox();
 }
@@ -813,10 +825,111 @@ function pickButtons(f) {
   const mk = (txt, kind) => el("button", { class: "accent", onclick: () => enterPick(kind, f.id) }, txt);
   if ((f.type === "fillet" || f.type === "chamfer") && f.sel === "picked") b.push(mk(`🖱 Kanten wählen (${f.refs?.length || 0})`, "edges"));
   if (f.type === "shell" && f.open === "picked") b.push(mk(`🖱 Flächen wählen (${f.refs?.length || 0})`, "faces"));
+  if (f.type === "draft" && f.sel === "picked") b.push(mk(`🖱 Flächen wählen (${f.refs?.length || 0})`, "faces"));
   if (f.type === "presspull") b.push(mk(`🖱 Fläche wählen (${f.refs?.length || 0})`, "faces"));
   if (f.type === "hole") b.push(mk(f.n ? "🖱 Neu auf Fläche platzieren" : "🖱 Auf Fläche platzieren", "point"));
   if (f.type === "sketch") b.push(mk("🖱 Fläche als Ebene wählen", "plane"));
   return b;
+}
+
+
+// ------------------------------------------------------------------ Konfigurationen
+function renderConfigs() {
+  const sel = $("#cfgSel"); if (!sel) return; sel.innerHTML = "";
+  sel.append(new Option("Standard (Basiswerte)", "-1"));
+  (doc.configs || []).forEach((c, i) => sel.append(new Option(c.name, String(i))));
+  sel.value = String(doc.activeConfig ?? -1);
+}
+$("#cfgSel").onchange = (e) => { snapshot(); const v = parseInt(e.target.value, 10); doc.activeConfig = v < 0 ? null : v; renderParams(); scheduleRebuild(30); setMsg(v < 0 ? "Basiswerte aktiv" : "Konfiguration: " + doc.configs[v].name); };
+$("#cfgAdd").onclick = () => {
+  const name = prompt("Name der neuen Konfiguration (übernimmt die aktuellen Parameterwerte):", "Variante " + ((doc.configs?.length || 0) + 1)); if (!name) return;
+  snapshot(); doc.configs ||= []; const values = {}; doc.params.forEach((p) => { values[p.name] = cfgVal(p); });
+  doc.configs.push({ name, values }); doc.activeConfig = doc.configs.length - 1; renderConfigs(); renderParams(); setDirty(true);
+};
+$("#cfgDel").onclick = () => { const i = doc.activeConfig; if (i == null || i < 0) return; snapshot(); doc.configs.splice(i, 1); doc.activeConfig = null; renderConfigs(); renderParams(); scheduleRebuild(30); };
+const cfgVal = (p) => { const c = doc.configs?.[doc.activeConfig ?? -1]; return c && p.name in c.values ? c.values[p.name] : p.value; };
+
+// ------------------------------------------------------------------ Info-Panel (Masse, Baugruppe)
+function openInfo(title, ...kids) {
+  const p = $("#infoPanel"); p.innerHTML = ""; p.hidden = false;
+  p.append(el("h4", {}, el("span", {}, title), el("button", { class: "mini", onclick: () => (p.hidden = true) }, "✕")), ...kids);
+  return p;
+}
+const row = (...k) => el("div", { class: "row" }, ...k);
+const tbl = (rows) => el("table", {}, ...rows.map((r) => el("tr", {}, ...r.map((c, i) => el(i === 0 ? "th" : "td", {}, c)))));
+
+let massMat = "PLA", massDens = 1.24;
+function openMass() {
+  if (!lastRes?.shape) { setMsg("Kein Körper vorhanden.", true); return; }
+  const draw = () => {
+    const parts = (lastRes.bodyShapes || []).map((b) => ({ no: b.no, mp: massProps(meshShape(b.shape, 0.05, 0.1), massDens) }));
+    const tot = massProps(meshShape(lastRes.shape, 0.05, 0.1), massDens);
+    const matSel = el("select", {}, ...MATERIALS.map(([n, d]) => el("option", { value: n }, `${n} (${d} g/cm³)`)));
+    matSel.value = massMat; matSel.onchange = () => { massMat = matSel.value; massDens = MATERIALS.find((m) => m[0] === massMat)[1]; draw(); };
+    const dens = el("input", { type: "number", step: "0.01", value: massDens }); dens.onchange = () => { massDens = parseFloat(dens.value) || 1; massMat = ""; draw(); };
+    const f1 = (x, d = 2) => fmt(x, d);
+    openInfo("⚖️ Masseneigenschaften", row("Material", matSel, "Dichte", dens, "g/cm³"),
+      tbl([["Gesamt", ""], ["Volumen", `${f1(tot.volumeCm3)} cm³`], ["Masse (massiv)", `${f1(tot.massG, 1)} g`], ["Oberfläche", `${f1(tot.areaCm2)} cm²`],
+        ["Schwerpunkt", `X ${f1(tot.center[0])} · Y ${f1(tot.center[1])} · Z ${f1(tot.center[2])} mm`], ["Abmessungen", `${f1(tot.bbox.size[0])} × ${f1(tot.bbox.size[1])} × ${f1(tot.bbox.size[2])} mm`]]),
+      parts.length > 1 ? tbl([["Körper", "Volumen · Masse · Schwerpunkt"], ...parts.map((q) => ["K" + q.no, `${f1(q.mp.volumeCm3)} cm³ · ${f1(q.mp.massG, 1)} g · (${f1(q.mp.center[0], 1)}, ${f1(q.mp.center[1], 1)}, ${f1(q.mp.center[2], 1)})`])]) : "",
+      el("div", { class: "hint" }, "Gedruckt wiegt das Teil weniger: Füllung und Wände bestimmen das (siehe Slicer)."));
+  };
+  draw();
+}
+
+function openAssembly() {
+  if (!lastRes?.bodyShapes?.length) { setMsg("Kein Körper vorhanden.", true); return; }
+  const out = el("div", {}), study = el("div", {});
+  const check = () => {
+    out.innerHTML = "";
+    const hits = checkInterference(lastRes);
+    out.append(hits.length ? tbl([["Kollision", "Überschneidung"], ...hits.map((h) => [`K${h.a} ↔ K${h.b}`, `${fmt(h.volume / 1000, 3)} cm³`])]) : el("div", { class: "ok" }, "✔ Keine Überschneidung zwischen den Körpern"));
+    if (lastRes.bodyShapes.length < 2) out.append(el("div", { class: "hint" }, "Nur ein Körper – für Baugruppen weitere Körper mit „Neuer Körper“ anlegen."));
+  };
+  const ps = el("select", {}, ...doc.params.map((p) => el("option", { value: p.name }, p.name)));
+  const from = el("input", { type: "number", value: 0 }), to = el("input", { type: "number", value: 90 }), steps = el("input", { type: "number", value: 18, min: 2, max: 60 });
+  const run = () => {
+    if (!doc.params.length) { study.textContent = "Lege zuerst einen Parameter an und trage ihn im Gelenk als Wert ein (z. B. winkel)."; return; }
+    study.textContent = "Berechne …";
+    setTimeout(() => {
+      try {
+        const rows = motionStudy((d) => rebuild(d, doc.rb ?? Infinity), doc, ps.value, parseFloat(from.value), parseFloat(to.value), Math.max(2, Math.min(60, parseInt(steps.value, 10) || 18)));
+        study.innerHTML = "";
+        const bad = rows.filter((r) => r.hits.length).length;
+        study.append(el("div", { class: bad ? "bad" : "ok" }, bad ? `✖ Kollision in ${bad} von ${rows.length} Stellungen` : `✔ Frei in allen ${rows.length} Stellungen`),
+          el("table", {}, ...rows.map((r) => { const tr = el("tr", { class: "clk", title: "Wert übernehmen" }, el("td", {}, `${ps.value} = ${fmt(r.value, 1)}`), el("td", { class: r.hits.length ? "bad" : "ok" }, r.hits.length ? "✖ " + r.hits.map((h) => `K${h.a}↔K${h.b} ${fmt(h.volume / 1000, 3)} cm³`).join(", ") : "✔ frei"));
+            tr.onclick = () => { const p = doc.params.find((q) => q.name === ps.value); snapshot(); p.value = r.value; renderParams(); scheduleRebuild(30); setTimeout(check, 400); }; return tr; })));
+      } catch (e) { study.textContent = "Bewegungsstudie fehlgeschlagen: " + e.message; }
+    }, 30);
+  };
+  openInfo("⚙️ Baugruppe", row(el("button", { class: "accent", onclick: check }, "Interferenz prüfen")), out,
+    el("h4", { style: "margin-top:12px" }, "Bewegungsstudie"),
+    el("div", { class: "hint" }, "Ein Parameter (z. B. „winkel“) steuert das Gelenk. Das Programm fährt ihn durch und meldet Kollisionen."),
+    row("Parameter", ps, "von", from, "bis", to, "Schritte", steps, el("button", { class: "accent", onclick: run }, "▶ Starten")), study);
+  check();
+}
+
+function renderSheetInfo(box, f) {
+  let info;
+  try { const fl = sheetFlat(parsePts(f.pts), evalExpr(f.t, lastRes?.params || {}), evalExpr(f.r, lastRes?.params || {}), evalExpr(f.k, lastRes?.params || {}), evalExpr(f.w, lastRes?.params || {})); info = fl; } catch (e) { box.append(el("div", { class: "hint" }, "Abwicklung: " + e.message)); return; }
+  box.append(el("div", { class: "hint", style: "margin:6px 0" }, `Abwicklung: ${fmt(info.length, 2)} × ${fmt(info.width, 1)} mm · ${info.bends.length} Biegung(en)${info.bends.map((b) => ` · ${fmt(b.angle, 0)}° bei ${fmt(b.at, 1)} mm`).join("")}`));
+  box.append(el("div", { class: "btnrow" }, el("button", { class: "accent", onclick: async () => { const p = await saveBytes(baseName() + "-flach.dxf", [{ name: "DXF", extensions: ["dxf"] }], new TextEncoder().encode(flatDXF(info))); if (p) setMsg("Flachmuster exportiert: " + p); } }, "📐 Flachmuster als DXF")));
+}
+
+async function importStep() {
+  let res;
+  if (api) res = await api.openFile({ filters: [{ name: "STEP", extensions: ["step", "stp"] }] });
+  else res = await new Promise((resolve) => { const i = el("input", { type: "file", accept: ".step,.stp" }); i.onchange = async () => resolve(i.files[0] ? { path: i.files[0].name, data: new Uint8Array(await i.files[0].arrayBuffer()) } : null); i.click(); });
+  if (!res) return;
+  try {
+    let bin = ""; const u8 = res.data; for (let i = 0; i < u8.length; i += 0x8000) bin += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
+    snapshot();
+    const f = { id: newId(), ...DEFAULTS.import(), name: "Import " + res.path.split(/[\\/]/).pop(), data: btoa(bin) };
+    if (!doc.features.some((x) => !x.suppressed && ["box", "cylinder", "sphere", "cone", "sketch", "sheet", "import"].includes(x.type))) f.op = "join"; else f.op = "new";
+    doc.features.push(f); sel = f.id; setMsg("Lese STEP …");
+    await preloadImports(doc);
+    renderTree(); renderProps(); scheduleRebuild(30);
+  } catch (e) { setMsg("STEP-Import fehlgeschlagen: " + (e.message || e), true); }
 }
 
 // ------------------------------------------------------------------ Datei / Export
@@ -841,7 +954,7 @@ async function doOpen() {
 function loadDoc(d, path) {
   doc = d; doc.bed ||= { ...DEFAULT_BED }; doc.params ||= []; undoStack.length = redoStack.length = 0; sel = null; if (pick) exitPick(true); exitSketch(true);
   filePath = path || null; fileName = path ? path.split(/[\\/]/).pop() : null;
-  rebuildBed(); renderAll(); scheduleRebuild(30); setDirty(false); setTimeout(() => setView("iso"), 400);
+  rebuildBed(); renderAll(); preloadImports(doc).catch((e) => setMsg("Import fehlgeschlagen: " + e.message, true)).then(() => scheduleRebuild(30)); setDirty(false); setTimeout(() => setView("iso"), 400);
 }
 function newProject() {
   if (dirty && !confirm("Ungespeicherte Änderungen verwerfen?")) return;
@@ -858,8 +971,8 @@ function exportMesh(kind) {
         return;
       }
       const m = meshShape(lastRes.shape, 0.02, 0.08);
-      const bytes = kind === "stl" ? toBinarySTL(m) : toThreeMF(m, baseName());
-      const ext = kind === "stl" ? "stl" : "3mf";
+      const bytes = kind === "stl" ? toBinarySTL(m) : kind === "obj" ? toOBJ(m, baseName()) : kind === "glb" ? toGLB(m, baseName()) : toThreeMF(m, baseName());
+      const ext = kind;
       const p = await saveBytes(`${baseName()}.${ext}`, [{ name: ext.toUpperCase(), extensions: [ext] }], bytes);
       if (p) setMsg(`${ext.toUpperCase()} exportiert (${fmt(bytes.length / 1024, 0)} KB, ${m.triangles.length / 3} Dreiecke)`);
     } catch (e) { setMsg("Export fehlgeschlagen: " + (e.message || e), true); }
@@ -867,11 +980,13 @@ function exportMesh(kind) {
 }
 
 // ------------------------------------------------------------------ Bindings
-function renderAll() { renderTree(); renderProps(); renderParams(); $("#bedX").value = doc.bed.x; $("#bedY").value = doc.bed.y; $("#bedZ").value = doc.bed.z; drawSketchOverlay(); }
+function renderAll() { renderTree(); renderProps(); renderParams(); renderConfigs(); $("#bedX").value = doc.bed.x; $("#bedY").value = doc.bed.y; $("#bedZ").value = doc.bed.z; drawSketchOverlay(); }
 $("#toolbar").addEventListener("wheel", (e) => { if (e.deltaY) { e.currentTarget.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
 $$("#toolbar [data-add]").forEach((b) => (b.onclick = () => addFeature(b.dataset.add)));
 const ACT = { new: newProject, open: doOpen, save: () => doSave(false), undo, redo, "export-stl": () => exportMesh("stl"), "export-3mf": () => exportMesh("3mf"), "export-step": () => exportMesh("step") };
 ACT.slicer = openSlicer;
+ACT["export-obj"] = () => exportMesh("obj"); ACT["export-glb"] = () => exportMesh("glb");
+ACT.mass = openMass; ACT.assembly = openAssembly; ACT["import-step"] = importStep;
 ACT.update = async () => { if (!window.cadAPI?.checkUpdates) { setMsg("Updates gibt es nur in der installierten App.", true); return; } setMsg("Suche nach Updates …"); const r = await window.cadAPI.checkUpdates(); if (r?.status === "current") setMsg("CadLite ist aktuell"); };
 $$("#toolbar [data-act]").forEach((b) => (b.onclick = () => ACT[b.dataset.act]()));
 $$("#viewbtns [data-view]").forEach((b) => (b.onclick = () => setView(b.dataset.view)));

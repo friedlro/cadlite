@@ -13,6 +13,7 @@
       <button data-act="new" title="Neues Projekt (Strg+N)"><i>📄</i>Neu</button>
       <button data-act="open" title="Öffnen (Strg+O)"><i>📂</i>Öffnen</button>
       <button data-act="save" title="Speichern (Strg+S)"><i>💾</i>Speichern</button>
+      <button data-act="import-step" title="STEP-Datei als Körper einfügen"><i>⤵</i>Import</button>
       <button data-act="update" title="Nach Updates suchen"><i>⟳</i>Update</button>
     </div>
     <div class="grp" data-title="Export für 3D-Druck">
@@ -20,6 +21,9 @@
       <button data-act="export-3mf" title="3MF (Cura, PrusaSlicer, Bambu)"><i>📦</i>3MF</button>
       <button data-act="slicer" class="accent" title="Eingebauter Slicer (G-Code für Ender 3 & Co.)"><i>🧅</i>Slicer</button>
       <button data-act="export-step" title="STEP für andere CAD-Programme"><i>⚙️</i>STEP</button>
+      <button data-act="export-obj" title="OBJ"><i>🧊</i>OBJ</button>
+      <button data-act="export-glb" title="glTF / GLB (Web, Blender)"><i>🌐</i>GLB</button>
+      <button data-act="mass" title="Volumen, Gewicht, Schwerpunkt"><i>⚖️</i>Masse</button>
     </div>
     <div class="grp" data-title="Bearbeiten">
       <button data-act="undo" title="Rückgängig (Strg+Z)"><i>↶</i>Zurück</button>
@@ -43,6 +47,8 @@
       <button data-add="loft" title="Übergang zwischen zwei Profilen"><i>⏢</i>Loft</button>
       <button data-add="sweep" title="Profil entlang Pfad / Feder"><i>➰</i>Sweep</button>
       <button data-add="thread" title="Außen- oder Innengewinde"><i>🔩</i>Gewinde</button>
+      <button data-add="draft" title="Formschräge an senkrechten oder gewählten Flächen"><i>◢</i>Schräge</button>
+      <button data-add="split" title="Körper an einer Ebene teilen"><i>✂️</i>Teilen</button>
       <button data-add="mirror"><i>⇋</i>Spiegeln</button>
       <button data-add="linpattern"><i>⋯</i>Muster</button>
       <button data-add="circpattern"><i>✲</i>Rund</button>
@@ -52,6 +58,11 @@
       <button data-add="select" title="Anderen Körper zum aktiven machen"><i>☝</i>Körper</button>
       <button data-add="place" title="Teil mittig auf das Druckbett setzen"><i>⤓</i>Aufs Bett</button>
     </div>
+    <div class="grp" data-title="Blech &amp; Baugruppe">
+      <button data-add="sheet" title="Blechteil aus Biegeprofil, mit Abwicklung"><i>🔧</i>Blech</button>
+      <button data-add="joint" title="Drehgelenk oder Schiebegelenk für einen Körper"><i>🦾</i>Gelenk</button>
+      <button data-act="assembly" title="Kollisionen prüfen und Bewegung durchfahren"><i>⚙️</i>Baugruppe</button>
+    </div>
   </header>
 
   <aside id="left">
@@ -59,6 +70,8 @@
     <ul id="tree"></ul>
     <h3>Parameter <button id="addParam" class="mini" title="Parameter hinzufügen">＋</button></h3>
     <div id="params"></div>
+    <div id="cfgbar" class="bed" title="Konfigurationen = benannte Parametersätze"><label>Konfig. <select id="cfgSel"></select></label>
+      <button id="cfgAdd" class="mini" title="Neue Konfiguration aus den aktuellen Werten">＋</button><button id="cfgDel" class="mini" title="Konfiguration löschen">✕</button></div>
     <h3>Druckbett</h3>
     <div id="bed" class="bed">
       <label>X <input id="bedX" type="number" value="220"></label>
@@ -119,6 +132,7 @@
     </div>
     <div id="hint"></div>
     <div id="busy" hidden>Berechne…</div>
+    <div id="infoPanel" hidden></div>
   </main>
 
   <aside id="right">
