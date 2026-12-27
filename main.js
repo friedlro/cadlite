@@ -75,6 +75,7 @@ async function checkUpdates(manual) {
     }
     // macOS (nicht signiert) und .deb: neue Version nur melden, Download im Browser
     const res = await net.fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { headers: { "User-Agent": "CadLite" } });
+    if (res.status === 404) { if (manual) await info("Noch kein Update veröffentlicht.", "Auf GitHub gibt es bisher kein Release (oder das Repository ist privat). Installiert: Version " + app.getVersion()); return { status: "none" }; }
     if (!res.ok) throw new Error("GitHub antwortet mit " + res.status);
     const rel = await res.json();
     if (!rel.tag_name || !newer(rel.tag_name, app.getVersion())) { if (manual) await info("CadLite ist aktuell.", "Version " + app.getVersion()); return { status: "current" }; }
@@ -82,6 +83,7 @@ async function checkUpdates(manual) {
     if (a.response === 0) shell.openExternal(rel.html_url);
     return { status: "available" };
   } catch (e) {
+    if (/404|Cannot find|latest.*\.yml|No published versions/i.test(String(e && (e.message || e)))) { if (manual) await info("Noch kein Update veröffentlicht.", "Auf GitHub gibt es bisher kein Release (oder das Repository ist privat). Installiert: Version " + app.getVersion()); return { status: "none" }; }
     if (manual) dialog.showErrorBox("CadLite Update", "Die Update-Prüfung ist fehlgeschlagen:\n" + (e.message || e));
     return { status: "error" };
   } finally { updating = false; win && win.setTitle("CadLite"); }
