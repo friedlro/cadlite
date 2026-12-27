@@ -1,6 +1,6 @@
 # CadLite
 
-Parametrisches 3D-CAD **mit eingebautem Slicer** für den 3D-Druck. Ablauf wie in Fusion 360: Skizze → Extrusion → Verrunden/Fase/Aushöhlen → Export oder direkt **Slicen zu G-Code**.
+Parametrisches 3D-CAD **mit eingebautem Slicer** für den 3D-Druck. Ablauf ähnlich Fusion 360: Skizze → Extrusion → Verrunden/Fase/Aushöhlen → Export oder direkt **Slicen zu G-Code**.
 
 Kern: OpenCascade (über [replicad](https://replicad.xyz)), Oberfläche: Electron + Three.js. Läuft auf Linux, Windows und macOS.
 
@@ -9,6 +9,7 @@ Kern: OpenCascade (über [replicad](https://replicad.xyz)), Oberfläche: Electro
 - Skizzen mit Maßen und Constraints, Skizzieren auf Flächen
 - Quader, Zylinder, Kugel, Kegel, Rotation, Press/Pull, Loft, Sweep (auch Feder), Gewinde
 - Verrunden, Fase, Aushöhlen, Bohrung, Spiegeln, Muster
+  
 - Mehrere Körper mit Vereinigen, Abziehen, Schnittmenge
 - Auswahl per Klick auf Kanten und Flächen, die auch nach Änderungen erhalten bleibt
 - ViewCube, Schnittansicht, Überhang-Anzeige, automatische Druckausrichtung
