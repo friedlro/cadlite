@@ -1,7 +1,7 @@
 # CadLite – Benutzerhandbuch
 
 ## 1. Oberfläche
-- **Oben:** Werkzeugleiste in Gruppen (Datei, Export für 3D-Druck, Bearbeiten, Erstellen, Ändern). Sie scrollt, wenn das Fenster schmal ist (auch mit dem Mausrad).
+- **Oben:** Menüleiste mit Untermenüs: *Datei* (mit Exportieren), *Bearbeiten*, *Erstellen* (Grundkörper, Formen, Blech), *Ändern* (Muster & Spiegeln, Transformieren), *Körper* (Baugruppe) und *Drucken*. Rechts daneben stehen Schnellknöpfe für Skizze, Rückgängig, Wiederholen und Slicer. Esc oder ein Klick daneben schließt ein Menü.
 - **Links:** *Verlauf* (die parametrische Historie), *Parameter* und *Druckbett*.
 - **Mitte:** 3D-Ansicht mit Ansichtsleiste (Iso, Vorne, Oben, Rechts, Einpassen, Bett, Kanten, Gitter, Achsen, Schnitt, Überhang, Ausrichten) und ViewCube.
 - **Rechts:** *Eigenschaften* des gewählten Features.

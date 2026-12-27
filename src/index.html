@@ -9,60 +9,13 @@
 <body>
 <div id="app">
   <header id="toolbar">
-    <div class="grp" data-title="Datei">
-      <button data-act="new" title="Neues Projekt (Strg+N)"><i>📄</i>Neu</button>
-      <button data-act="open" title="Öffnen (Strg+O)"><i>📂</i>Öffnen</button>
-      <button data-act="save" title="Speichern (Strg+S)"><i>💾</i>Speichern</button>
-      <button data-act="import-step" title="STEP-Datei als Körper einfügen"><i>⤵</i>Import</button>
-      <button data-act="update" title="Nach Updates suchen"><i>⟳</i>Update</button>
-    </div>
-    <div class="grp" data-title="Export für 3D-Druck">
-      <button data-act="export-stl" class="accent" title="STL für den Slicer"><i>🖨️</i>STL</button>
-      <button data-act="export-3mf" title="3MF (Cura, PrusaSlicer, Bambu)"><i>📦</i>3MF</button>
-      <button data-act="slicer" class="accent" title="Eingebauter Slicer (G-Code für Ender 3 & Co.)"><i>🧅</i>Slicer</button>
-      <button data-act="export-step" title="STEP für andere CAD-Programme"><i>⚙️</i>STEP</button>
-      <button data-act="export-obj" title="OBJ"><i>🧊</i>OBJ</button>
-      <button data-act="export-glb" title="glTF / GLB (Web, Blender)"><i>🌐</i>GLB</button>
-      <button data-act="mass" title="Volumen, Gewicht, Schwerpunkt"><i>⚖️</i>Masse</button>
-    </div>
-    <div class="grp" data-title="Bearbeiten">
-      <button data-act="undo" title="Rückgängig (Strg+Z)"><i>↶</i>Zurück</button>
-      <button data-act="redo" title="Wiederholen (Strg+Y)"><i>↷</i>Vor</button>
-    </div>
-    <div class="grp" data-title="Erstellen">
-      <button data-add="sketch" class="accent" title="Skizze zeichnen und extrudieren"><i>✏️</i>Skizze</button>
-      <button data-add="sketchface" title="Skizze auf einer angeklickten Fläche"><i>🧱</i>Auf Fläche</button>
-      <button data-add="box"><i>▭</i>Quader</button>
-      <button data-add="cylinder"><i>⬭</i>Zylinder</button>
-      <button data-add="sphere"><i>●</i>Kugel</button>
-      <button data-add="cone"><i>▲</i>Kegel</button>
-      <button data-add="revolve" title="Skizze um eine Achse drehen"><i>🌀</i>Rotation</button>
-    </div>
-    <div class="grp" data-title="Ändern">
-      <button data-add="fillet"><i>◜</i>Verrunden</button>
-      <button data-add="chamfer"><i>◿</i>Fase</button>
-      <button data-add="shell"><i>◻</i>Aushöhlen</button>
-      <button data-add="hole"><i>◎</i>Bohrung</button>
-      <button data-add="presspull" title="Ebene Fläche anklicken und herausziehen oder eindrücken"><i>⇕</i>Press</button>
-      <button data-add="loft" title="Übergang zwischen zwei Profilen"><i>⏢</i>Loft</button>
-      <button data-add="sweep" title="Profil entlang Pfad / Feder"><i>➰</i>Sweep</button>
-      <button data-add="thread" title="Außen- oder Innengewinde"><i>🔩</i>Gewinde</button>
-      <button data-add="draft" title="Formschräge an senkrechten oder gewählten Flächen"><i>◢</i>Schräge</button>
-      <button data-add="split" title="Körper an einer Ebene teilen"><i>✂️</i>Teilen</button>
-      <button data-add="mirror"><i>⇋</i>Spiegeln</button>
-      <button data-add="linpattern"><i>⋯</i>Muster</button>
-      <button data-add="circpattern"><i>✲</i>Rund</button>
-      <button data-add="move"><i>✥</i>Bewegen</button>
-      <button data-add="scale"><i>⤢</i>Skalieren</button>
-      <button data-add="combine" title="Aktiven Körper mit einem anderen vereinen / abziehen / schneiden"><i>⊕</i>Kombin.</button>
-      <button data-add="select" title="Anderen Körper zum aktiven machen"><i>☝</i>Körper</button>
-      <button data-add="place" title="Teil mittig auf das Druckbett setzen"><i>⤓</i>Aufs Bett</button>
-    </div>
-    <div class="grp" data-title="Blech &amp; Baugruppe">
-      <button data-add="sheet" title="Blechteil aus Biegeprofil, mit Abwicklung"><i>🔧</i>Blech</button>
-      <button data-add="joint" title="Drehgelenk oder Schiebegelenk für einen Körper"><i>🦾</i>Gelenk</button>
-      <button data-act="assembly" title="Kollisionen prüfen und Bewegung durchfahren"><i>⚙️</i>Baugruppe</button>
-    </div>
+    <div class="menu"><button class="mtop">Datei ▾</button><div class="drop"><button data-act="new" title="Neues Projekt (Strg+N)"><i>📄</i>Neu</button><button data-act="open" title="Öffnen (Strg+O)"><i>📂</i>Öffnen</button><button data-act="save" title="Speichern (Strg+S)"><i>💾</i>Speichern</button><hr><button data-act="import-step" title="STEP-Datei als Körper einfügen"><i>⤵</i>STEP importieren</button><div class="subm"><button class="subtop"><i>▸</i>Exportieren</button><div class="drop sub"><button data-act="export-stl"><i>🖨️</i>STL</button><button data-act="export-3mf"><i>📦</i>3MF</button><button data-act="export-step"><i>⚙️</i>STEP</button><button data-act="export-obj"><i>🧊</i>OBJ</button><button data-act="export-glb"><i>🌐</i>GLB (glTF)</button></div></div><hr><button data-act="update"><i>⟳</i>Nach Updates suchen</button></div></div>
+    <div class="menu"><button class="mtop">Bearbeiten ▾</button><div class="drop"><button data-act="undo" title="Strg+Z"><i>↶</i>Rückgängig</button><button data-act="redo" title="Strg+Y"><i>↷</i>Wiederholen</button></div></div>
+    <div class="menu"><button class="mtop">Erstellen ▾</button><div class="drop"><button data-add="sketch" title="Skizze zeichnen und extrudieren"><i>✏️</i>Skizze</button><button data-add="sketchface" title="Auf einer angeklickten Fläche"><i>🧱</i>Skizze auf Fläche</button><button data-add="revolve" title="Skizze um eine Achse drehen"><i>🌀</i>Rotation</button><hr><div class="subm"><button class="subtop"><i>▸</i>Grundkörper</button><div class="drop sub"><button data-add="box"><i>▭</i>Quader</button><button data-add="cylinder"><i>⬭</i>Zylinder</button><button data-add="sphere"><i>●</i>Kugel</button><button data-add="cone"><i>▲</i>Kegel</button></div></div><div class="subm"><button class="subtop"><i>▸</i>Formen</button><div class="drop sub"><button data-add="presspull" title="Ebene Fläche herausziehen oder eindrücken"><i>⇕</i>Press/Pull</button><button data-add="loft" title="Übergang zwischen zwei Profilen"><i>⏢</i>Loft</button><button data-add="sweep" title="Profil entlang Pfad / Feder"><i>➰</i>Sweep</button><button data-add="thread" title="Außen- oder Innengewinde"><i>🔩</i>Gewinde</button></div></div><div class="subm"><button class="subtop"><i>▸</i>Blech</button><div class="drop sub"><button data-add="sheet" title="Blechteil aus Biegeprofil, mit Abwicklung"><i>🔧</i>Blech</button></div></div></div></div>
+    <div class="menu"><button class="mtop">Ändern ▾</button><div class="drop"><button data-add="fillet"><i>◜</i>Verrunden</button><button data-add="chamfer"><i>◿</i>Fase</button><button data-add="shell"><i>◻</i>Aushöhlen</button><button data-add="hole"><i>◎</i>Bohrung</button><button data-add="draft" title="Formschräge an Seitenflächen"><i>◢</i>Schräge</button><hr><div class="subm"><button class="subtop"><i>▸</i>Muster & Spiegeln</button><div class="drop sub"><button data-add="linpattern"><i>⋯</i>Lineares Muster</button><button data-add="circpattern"><i>✲</i>Rundes Muster</button><button data-add="mirror"><i>⇋</i>Spiegeln</button></div></div><div class="subm"><button class="subtop"><i>▸</i>Transformieren</button><div class="drop sub"><button data-add="move"><i>✥</i>Bewegen / Drehen</button><button data-add="scale"><i>⤢</i>Skalieren</button><button data-add="place" title="Teil mittig auf das Druckbett setzen"><i>⤓</i>Aufs Druckbett</button></div></div></div></div>
+    <div class="menu"><button class="mtop">Körper ▾</button><div class="drop"><button data-add="split" title="Körper an einer Ebene teilen"><i>✂️</i>Teilen</button><button data-add="combine" title="Aktiven Körper mit einem anderen vereinen / abziehen / schneiden"><i>⊕</i>Kombinieren</button><button data-add="select" title="Anderen Körper zum aktiven machen"><i>☝</i>Körper wählen</button><hr><div class="subm"><button class="subtop"><i>▸</i>Baugruppe</button><div class="drop sub"><button data-add="joint" title="Dreh- oder Schiebegelenk"><i>🦾</i>Gelenk</button><button data-act="assembly" title="Kollisionen prüfen und Bewegung durchfahren"><i>⚙️</i>Prüfen / Bewegung</button></div></div></div></div>
+    <div class="menu"><button class="mtop">Drucken ▾</button><div class="drop"><button data-act="slicer" title="Eingebauter Slicer (G-Code)"><i>🧅</i>Slicer</button><button data-act="export-stl"><i>🖨️</i>STL für Slicer</button><button data-act="export-3mf"><i>📦</i>3MF</button><hr><button data-act="mass"><i>⚖️</i>Masse und Gewicht</button></div></div>
+    <div class="quick"><button data-add="sketch" class="accent" title="Skizze"><i>✏️</i>Skizze</button><button data-act="undo" title="Rückgängig"><i>↶</i></button><button data-act="redo" title="Wiederholen"><i>↷</i></button><button data-act="slicer" class="accent" title="Slicer"><i>🧅</i>Slicer</button></div>
   </header>
 
   <aside id="left">

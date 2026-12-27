@@ -96,3 +96,23 @@ input.bad{border-color:var(--err);color:var(--err)}
 #infoPanel .row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0}
 #infoPanel input,#infoPanel select{max-width:110px}
 #infoPanel tr.clk{cursor:pointer}#infoPanel tr.clk:hover{background:#ffffff12}
+
+/* Menüleiste mit Untermenüs */
+#toolbar{overflow:visible!important;position:relative;z-index:60;padding:2px 6px;align-items:center;gap:2px}
+#toolbar .menu{position:relative}
+#toolbar .mtop{font-weight:600;padding:6px 12px;border-radius:5px}
+#toolbar .menu.open>.mtop,#toolbar .mtop:hover{background:var(--panel2);border-color:var(--line)}
+#toolbar .drop{display:none;position:absolute;left:0;top:100%;min-width:210px;background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:4px;box-shadow:0 10px 30px #000a;z-index:70;flex-direction:column;gap:1px}
+#toolbar .menu.open>.drop,#toolbar .subm.open>.drop{display:flex}
+#toolbar .drop button{display:flex;flex-direction:row;align-items:center;gap:10px;width:100%;min-height:0;height:auto;text-align:left;padding:4px 10px;white-space:nowrap;border-radius:4px}
+#toolbar .drop button i{width:20px;text-align:center;font-style:normal}
+#toolbar .drop hr{border:0;border-top:1px solid var(--line);margin:3px 2px;width:auto}
+#toolbar .subm{position:relative}
+#toolbar .subm>.subtop{justify-content:flex-start}
+#toolbar .subm>.subtop::after{content:"▸";margin-left:auto;color:var(--muted)}
+#toolbar .subm>.subtop i{opacity:.0;width:0}
+#toolbar .drop.sub{left:100%;top:-5px}
+#toolbar .menu:nth-last-of-type(-n+2) .drop.sub{left:auto;right:100%}
+#toolbar .quick{margin-left:auto;display:flex;gap:2px;align-items:center}
+#toolbar .quick button{flex-direction:row;gap:6px;padding:5px 10px}
+@media (hover:hover){#toolbar .subm:hover>.drop{display:flex}}

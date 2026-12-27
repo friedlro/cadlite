@@ -1,5 +1,8 @@
 # Änderungsprotokoll
 
+## 1.2.1
+- Werkzeugleiste in gruppierte Menüs mit Untermenüs umgebaut (Datei, Bearbeiten, Erstellen, Ändern, Körper, Drucken) plus Schnellknöpfe
+
 ## 1.2.0
 Funktionen nach Vorbild von SolidCraft (https://github.com/tangency-labs/solidcraft), neu umgesetzt für CadLite:
 - Masseneigenschaften: Volumen, Masse (Material oder Dichte wählbar), Oberfläche, Schwerpunkt, je Körper

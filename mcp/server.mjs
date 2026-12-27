@@ -91,7 +91,7 @@ async function handle(msg) {
   const reply = (result) => id !== undefined && send({ jsonrpc: "2.0", id, result });
   const error = (code, message) => id !== undefined && send({ jsonrpc: "2.0", id, error: { code, message } });
   try {
-    if (method === "initialize") return reply({ protocolVersion: params?.protocolVersion || "2024-11-05", capabilities: { tools: {} }, serverInfo: { name: "cadlite", version: "1.2.0" } });
+    if (method === "initialize") return reply({ protocolVersion: params?.protocolVersion || "2024-11-05", capabilities: { tools: {} }, serverInfo: { name: "cadlite", version: "1.2.1" } });
     if (method === "ping") return reply({});
     if (method === "tools/list") return reply({ tools: TOOLS.map(({ name, description, inputSchema }) => ({ name, description, inputSchema })) });
     if (method === "tools/call") {

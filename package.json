@@ -1,6 +1,6 @@
 {
   "name": "cadlite",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Parametrisches 3D-CAD mit Slicer für den 3D-Druck",
   "main": "main.js",
   "scripts": {

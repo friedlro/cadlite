@@ -981,6 +981,13 @@ function exportMesh(kind) {
 
 // ------------------------------------------------------------------ Bindings
 function renderAll() { renderTree(); renderProps(); renderParams(); renderConfigs(); $("#bedX").value = doc.bed.x; $("#bedY").value = doc.bed.y; $("#bedZ").value = doc.bed.z; drawSketchOverlay(); }
+// Menüleiste: Klick öffnet, Hover wechselt, Außenklick/Esc schließt
+const closeMenus = () => $$("#toolbar .open").forEach((m) => m.classList.remove("open"));
+$$("#toolbar .menu > .mtop").forEach((b) => (b.onclick = (e) => { e.stopPropagation(); const m = b.parentElement, was = m.classList.contains("open"); closeMenus(); if (!was) m.classList.add("open"); }));
+$$("#toolbar .menu").forEach((m) => m.addEventListener("mouseenter", () => { if ($("#toolbar .menu.open") && !m.classList.contains("open")) { closeMenus(); m.classList.add("open"); } }));
+$$("#toolbar .subtop").forEach((b) => (b.onclick = (e) => { e.stopPropagation(); const m = b.parentElement, was = m.classList.contains("open"); $$("#toolbar .subm.open").forEach((x) => { if (x !== m) x.classList.remove("open"); }); m.classList.toggle("open", !was); }));
+document.addEventListener("click", closeMenus);
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeMenus(); });
 $("#toolbar").addEventListener("wheel", (e) => { if (e.deltaY) { e.currentTarget.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
 $$("#toolbar [data-add]").forEach((b) => (b.onclick = () => addFeature(b.dataset.add)));
 const ACT = { new: newProject, open: doOpen, save: () => doSave(false), undo, redo, "export-stl": () => exportMesh("stl"), "export-3mf": () => exportMesh("3mf"), "export-step": () => exportMesh("step") };
