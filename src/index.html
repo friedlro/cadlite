@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' blob:; worker-src 'self' blob:;">
+<title>CadLite</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header id="toolbar">
+    <div class="grp" data-title="Datei">
+      <button data-act="new" title="Neues Projekt (Strg+N)"><i>📄</i>Neu</button>
+      <button data-act="open" title="Öffnen (Strg+O)"><i>📂</i>Öffnen</button>
+      <button data-act="save" title="Speichern (Strg+S)"><i>💾</i>Speichern</button>
+      <button data-act="update" title="Nach Updates suchen"><i>⟳</i>Update</button>
+    </div>
+    <div class="grp" data-title="Export für 3D-Druck">
+      <button data-act="export-stl" class="accent" title="STL für den Slicer"><i>🖨️</i>STL</button>
+      <button data-act="export-3mf" title="3MF (Cura, PrusaSlicer, Bambu)"><i>📦</i>3MF</button>
+      <button data-act="slicer" class="accent" title="Eingebauter Slicer (G-Code für Ender 3 & Co.)"><i>🧅</i>Slicer</button>
+      <button data-act="export-step" title="STEP für andere CAD-Programme"><i>⚙️</i>STEP</button>
+    </div>
+    <div class="grp" data-title="Bearbeiten">
+      <button data-act="undo" title="Rückgängig (Strg+Z)"><i>↶</i>Zurück</button>
+      <button data-act="redo" title="Wiederholen (Strg+Y)"><i>↷</i>Vor</button>
+    </div>
+    <div class="grp" data-title="Erstellen">
+      <button data-add="sketch" class="accent" title="Skizze zeichnen und extrudieren"><i>✏️</i>Skizze</button>
+      <button data-add="sketchface" title="Skizze auf einer angeklickten Fläche"><i>🧱</i>Auf Fläche</button>
+      <button data-add="box"><i>▭</i>Quader</button>
+      <button data-add="cylinder"><i>⬭</i>Zylinder</button>
+      <button data-add="sphere"><i>●</i>Kugel</button>
+      <button data-add="cone"><i>▲</i>Kegel</button>
+      <button data-add="revolve" title="Skizze um eine Achse drehen"><i>🌀</i>Rotation</button>
+    </div>
+    <div class="grp" data-title="Ändern">
+      <button data-add="fillet"><i>◜</i>Verrunden</button>
+      <button data-add="chamfer"><i>◿</i>Fase</button>
+      <button data-add="shell"><i>◻</i>Aushöhlen</button>
+      <button data-add="hole"><i>◎</i>Bohrung</button>
+      <button data-add="presspull" title="Ebene Fläche anklicken und herausziehen oder eindrücken"><i>⇕</i>Press</button>
+      <button data-add="loft" title="Übergang zwischen zwei Profilen"><i>⏢</i>Loft</button>
+      <button data-add="sweep" title="Profil entlang Pfad / Feder"><i>➰</i>Sweep</button>
+      <button data-add="thread" title="Außen- oder Innengewinde"><i>🔩</i>Gewinde</button>
+      <button data-add="mirror"><i>⇋</i>Spiegeln</button>
+      <button data-add="linpattern"><i>⋯</i>Muster</button>
+      <button data-add="circpattern"><i>✲</i>Rund</button>
+      <button data-add="move"><i>✥</i>Bewegen</button>
+      <button data-add="scale"><i>⤢</i>Skalieren</button>
+      <button data-add="combine" title="Aktiven Körper mit einem anderen vereinen / abziehen / schneiden"><i>⊕</i>Kombin.</button>
+      <button data-add="select" title="Anderen Körper zum aktiven machen"><i>☝</i>Körper</button>
+      <button data-add="place" title="Teil mittig auf das Druckbett setzen"><i>⤓</i>Aufs Bett</button>
+    </div>
+  </header>
+
+  <aside id="left">
+    <h3>Verlauf <small>(Features)</small></h3>
+    <ul id="tree"></ul>
+    <h3>Parameter <button id="addParam" class="mini" title="Parameter hinzufügen">＋</button></h3>
+    <div id="params"></div>
+    <h3>Druckbett</h3>
+    <div id="bed" class="bed">
+      <label>X <input id="bedX" type="number" value="220"></label>
+      <label>Y <input id="bedY" type="number" value="220"></label>
+      <label>Z <input id="bedZ" type="number" value="250"></label>
+      <span class="hint">Voreinstellung: Ender 3</span>
+    </div>
+  </aside>
+
+  <main id="view">
+    <canvas id="gl"></canvas>
+    <div id="viewbtns">
+      <button data-view="iso">Iso</button><button data-view="front">Vorne</button><button data-view="top">Oben</button><button data-view="right">Rechts</button><button data-view="fit">Einpassen</button>
+      <span class="sep"></span>
+      <button data-toggle="bed" class="on">Bett</button><button data-toggle="edges" class="on">Kanten</button><button data-toggle="wire">Gitter</button><button data-toggle="axes" class="on">Achsen</button>
+      <span class="sep"></span>
+      <button data-toggle="clip" title="Schnittansicht">✂ Schnitt</button><button data-toggle="over" title="Überhänge rot markieren">⚠ Überhang</button><button id="orientBtn" title="Beste Druckausrichtung suchen und anwenden">🧭 Ausrichten</button>
+    </div>
+    <div id="clipbar" hidden>
+      <b>Schnitt</b>
+      <select id="clipAxis"><option value="0">X</option><option value="1">Y</option><option value="2" selected>Z</option></select>
+      <input id="clipPos" type="range" min="0" max="100" step="0.1" value="50">
+      <span id="clipVal"></span>
+      <label><input id="clipFlip" type="checkbox"> umkehren</label>
+    </div>
+    <div id="vcube"><div class="cube">
+      <div class="face" data-v="top" style="transform:translateZ(var(--s))">Oben</div>
+      <div class="face" data-v="bottom" style="transform:rotateY(180deg) translateZ(var(--s))">Unten</div>
+      <div class="face" data-v="right" style="transform:rotateY(90deg) translateZ(var(--s))">Rechts</div>
+      <div class="face" data-v="left" style="transform:rotateY(-90deg) translateZ(var(--s))">Links</div>
+      <div class="face" data-v="back" style="transform:rotateX(90deg) translateZ(var(--s))">Hinten</div>
+      <div class="face" data-v="front" style="transform:rotateX(-90deg) translateZ(var(--s))">Vorne</div>
+    </div></div>
+    <div id="sketchbar" hidden>
+      <b id="sketchTitle">Skizze</b>
+      <label>Ebene <select id="skPlane"><option value="XY">XY · Grundfläche</option><option value="XZ">XZ · Vorne</option><option value="YZ">YZ · Seite</option></select></label>
+      <button data-tool="rect" class="on">▭ Rechteck</button>
+      <button data-tool="circ">◯ Kreis</button>
+      <button data-tool="ngon">⬡ Vieleck</button>
+      <button data-tool="poly">⌇ Linienzug</button>
+      <button data-tool="cons" title="Constraints und Maße für Linienzüge">⟂ Constraints</button>
+      <label class="chk"><input type="checkbox" id="holeMode"> Aussparung</label>
+      <label>Raster <select id="snap"><option>0.5</option><option selected>1</option><option>2</option><option>5</option><option>10</option></select> mm</label>
+      <button id="sketchDone" class="accent">✔ Fertig</button>
+    </div>
+    <div id="dims"></div>
+    <div id="consbar" hidden>
+      <span class="muted">Constraint:</span>
+      <button data-cons="h" title="Segment waagrecht">H</button><button data-cons="v" title="Segment senkrecht">V</button>
+      <button data-cons="par" title="Segmente parallel (2 wählen)">∥</button><button data-cons="perp" title="Segmente rechtwinklig (2 wählen)">⟂</button>
+      <button data-cons="eq" title="Segmente gleich lang (2 wählen)">＝</button>
+      <button data-cons="len" title="Länge festlegen">Länge</button><button data-cons="fix" title="Punkt fixieren">🔒 Fix</button>
+    </div>
+    <div id="pickbar" hidden>
+      <b id="pickTitle"></b><span id="pickCount"></span>
+      <button id="pickClear">Auswahl leeren</button>
+      <button id="pickOk" class="accent">✔ OK</button>
+    </div>
+    <div id="hint"></div>
+    <div id="busy" hidden>Berechne…</div>
+  </main>
+
+  <aside id="right">
+    <h3>Eigenschaften</h3>
+    <div id="props"><p class="muted">Wähle links ein Feature oder füge oben eins hinzu.</p></div>
+  </aside>
+
+  <footer id="status"><span id="stSize"></span><span id="stVol"></span><span id="stFit"></span><span id="stMsg"></span>
+  </footer>
+</div>
+<script type="module" src="renderer.js"></script>
+<aside id="slicer" hidden></aside>
+</body>
+</html>

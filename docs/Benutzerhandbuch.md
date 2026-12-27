@@ -1,0 +1,90 @@
+# CadLite – Benutzerhandbuch
+
+## 1. Oberfläche
+- **Oben:** Werkzeugleiste in Gruppen (Datei, Export für 3D-Druck, Bearbeiten, Erstellen, Ändern). Sie scrollt, wenn das Fenster schmal ist (auch mit dem Mausrad).
+- **Links:** *Verlauf* (die parametrische Historie), *Parameter* und *Druckbett*.
+- **Mitte:** 3D-Ansicht mit Ansichtsleiste (Iso, Vorne, Oben, Rechts, Einpassen, Bett, Kanten, Gitter, Achsen, Schnitt, Überhang, Ausrichten) und ViewCube.
+- **Rechts:** *Eigenschaften* des gewählten Features.
+- **Unten:** Statuszeile mit Maßen, Volumen, PLA-Gewicht und Prüfung gegen das Druckbett.
+
+### Navigation
+Mausrad zoomt, Mittelmaus verschiebt, Shift + Mittelmaus dreht (alternativ links drehen, rechts verschieben). Ein Klick auf eine Fläche des **ViewCube** (oben rechts) springt in die Ansicht.
+
+### Tastatur
+| Taste | Wirkung |
+|---|---|
+| Strg+N / O / S | Neu / Öffnen / Speichern |
+| Strg+Z / Strg+Y | Rückgängig / Wiederholen |
+| Enter | Skizze oder Auswahl beenden |
+| Esc | Abbrechen |
+| Entf | Gewähltes Feature löschen |
+| Pfeil hoch/runter in Zahlenfeldern | Wert ändern (Shift ×10, Alt ×0,1) |
+
+## 2. Parameter und Ausdrücke
+Unter *Parameter* mit **+** einen Namen und Wert anlegen, z. B. `breite = 40`. Jedes Zahlenfeld akzeptiert Ausdrücke wie `breite/2 + 3`. Ändert man den Parameter, rechnet das ganze Modell neu.
+
+## 3. Verlauf und Zeitleiste
+- Klick auf ein Feature öffnet seine Eigenschaften. Symbole: 👁 ausblenden, ▲▼ Reihenfolge, ✕ löschen.
+- **⏪ Rollback:** setzt das Modell auf den Stand dieses Schrittes zurück, spätere Schritte werden abgeblendet. Neue Features werden an der orangen Marke eingefügt. Klick auf die Marke springt zum Ende. Export und Slicer verwenden den zurückgerollten Stand, daher vor dem Export zum Ende springen.
+
+## 4. Skizzen
+**Skizze** wählt eine Ebene (XY, XZ, YZ), **Auf Fläche** skizziert auf einer angeklickten ebenen Fläche.
+
+Werkzeuge: Rechteck, Kreis, Vieleck, Linienzug (mit Raster-Fang), *Aussparung* (zieht die Form ab). Enter beendet, Esc bricht ab. Doppelklick auf eine Skizze im Verlauf öffnet sie erneut.
+
+Eine Skizze wird mit *Extrusion* oder *Rotation* zum Körper.
+
+### Maße
+Blaue Maßlabels erscheinen an allen Formen. Anklicken, Wert oder Ausdruck eintippen, Enter. Beim Kreis wird der Durchmesser angezeigt.
+
+### Constraints (Linienzüge)
+Werkzeug **⟂ Constraints**: Segmente oder Ecken anklicken, dann **H** (waagrecht), **V** (senkrecht), **∥**, **⟂**, **＝** (gleich lang), **Länge** oder **Fix** (Punkt festhalten). Graue Längenlabels lassen sich anklicken, um ein Längenmaß zu setzen. Badges lassen sich anklicken, um den Constraint zu entfernen. Beim Schließen eines Linienzugs werden waagrechte und senkrechte Segmente automatisch als H/V gesetzt. Im Eigenschaften-Panel stehen die Freiheitsgrade („voll bestimmt“ bei 0) und Fehler bei widersprüchlichen Constraints.
+
+### Benannte Maße
+Formen heißen R1, K1, V1, L1 …; ihre Maße sind in Ausdrücken nutzbar: `R1_w`, `R1_h`, `K1_r`, `L1_len0`. So hängen Features voneinander ab.
+
+## 5. Features
+| Feature | Beschreibung |
+|---|---|
+| Quader, Zylinder, Kugel, Kegel | Grundkörper. Der Quader ist in X/Y zentriert, Z gibt die Unterkante an. |
+| Extrusion, Rotation | aus einer Skizze |
+| Verrunden, Fase | Kanten anklicken (orange = gewählt, nochmal klicken = abwählen) |
+| Aushöhlen | offene Fläche(n) anklicken. Neben verrundeten Kanten schlägt es in OpenCascade fehl: Aushöhlen im Verlauf vor das Verrunden schieben. |
+| Bohrung | auf die Fläche klicken; Radius, Tiefe, optional Senkung |
+| Press/Pull | ebene Fläche anklicken, Abstand eingeben (negativ = eindrücken) |
+| Loft | Übergang zwischen zwei Profilen (Rechteck, Kreis, Vieleck) |
+| Sweep | Kreis- oder Rechteckprofil entlang eines Linienzugs (je Zeile `x y z`) oder einer Schraubenlinie (Feder) |
+| Gewinde | Außengewinde (Bolzen) oder Innengewinde (schneidet in eine Bohrung mit Radius = Nennradius − Tiefe). Einfaches Trapezprofil, kein ISO-Gewinde; für den Druck Spiel einplanen und Steigung ab etwa 1,5 mm |
+| Spiegeln, Muster | Spiegelung, lineares und kreisförmiges Muster |
+| Bewegen, Skalieren | Verschieben, Drehen, Skalieren |
+| Aufs Bett | legt das Teil mittig auf Z = 0 |
+
+Der halbtransparente „Geisterkörper“ zeigt beim Auswählen den Zustand vor dem Feature. Auswahlen bleiben auch nach Maßänderungen erhalten.
+
+## 6. Mehrere Körper
+Bei Quader, Zylinder, Kugel, Kegel und Skizze die Operation **Neuer Körper** wählen. Die Körper sind im Verlauf als K1, K2 … markiert; der neueste ist aktiv.
+- **Kombinieren (⊕):** aktiver Körper wird mit einem anderen vereinigt, abgezogen oder geschnitten.
+- **Körper wählen (☝):** macht einen anderen Körper aktiv; Verrunden, Aushöhlen usw. wirken auf den aktiven Körper.
+- Getrennte Körper werden zusammen angezeigt, exportiert und gesliced.
+
+## 7. Ansicht und Druckvorbereitung
+- **✂ Schnitt:** Schnittebene entlang X/Y/Z, Schieberegler, „umkehren“.
+- **⚠ Überhang:** Flächen über 50° Überhang rot; die Fläche steht in der Statuszeile.
+- **🧭 Ausrichten:** prüft die sechs Hauptlagen und hängt bei Bedarf Drehung plus „Aufs Bett“ an, damit wenig Überhang entsteht.
+
+## 8. Export und Projekte
+- **STL** und **3MF** für jeden Slicer (Cura, Prusa, Bambu), **STEP** für andere CAD-Programme.
+- Projekte als `.cadlite` (JSON); Slicer-Einstellungen werden mit gespeichert.
+- Das Druckbett (Standard Ender 3: 220 × 220 × 250 mm) ist links einstellbar.
+
+## 9. Slicer
+Siehe [Slicer-Handbuch](Slicer.md).
+
+## 10. Updates
+Siehe [Updates und Releases](Updates-und-Releases.md). Kurz: Knopf **Update** in der Gruppe „Datei“; beim Start prüft CadLite zusätzlich im Hintergrund.
+
+## 11. Bekannte Grenzen
+- Constraints nur für Linienzüge, nicht zwischen verschiedenen Formen.
+- Sweep mit Linienzug hat scharfe Ecken (Übergang „rund“ nur an Knicken).
+- Berechnung läuft im Hauptthread; bei sehr vielen Features kurz träge.
+- Überlappende Körper werden im Slicer als Vereinigung mit Even-Odd-Regel behandelt; vorher *Kombinieren*.

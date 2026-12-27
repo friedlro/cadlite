@@ -1,0 +1,123 @@
+{
+  "name": "cadlite",
+  "version": "1.1.0",
+  "description": "Parametrisches 3D-CAD mit Slicer für den 3D-Druck",
+  "main": "main.js",
+  "scripts": {
+    "build": "node build.mjs",
+    "start": "node build.mjs --dev && electron . --no-sandbox",
+    "test": "node --experimental-default-type=module test/engine.test.mjs",
+    "dist": "node build.mjs && electron-builder",
+    "release": "node build.mjs && electron-builder --publish always",
+    "test:slicer": "node --experimental-default-type=module test/slicer.test.mjs"
+  },
+  "keywords": [],
+  "author": {
+    "name": "Roland",
+    "email": "cadlite@localhost"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "clipper-lib": "^6.4.2",
+    "electron-updater": "^6.8.11",
+    "replicad": "^1.2.2",
+    "replicad-opencascadejs": "^1.2.1",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "electron": "^45.8.1",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2"
+  },
+  "productName": "CadLite",
+  "homepage": "https://github.com/friedlro/cadlite",
+  "build": {
+    "appId": "at.cadlite.app",
+    "productName": "CadLite",
+    "copyright": "CadLite",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "dist/**/*",
+      "build/icon.png",
+      "package.json"
+    ],
+    "fileAssociations": [
+      {
+        "ext": "cadlite",
+        "name": "CadLite-Projekt",
+        "mimeType": "application/x-cadlite",
+        "role": "Editor"
+      }
+    ],
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "Graphics",
+      "icon": "build/icon.png",
+      "maintainer": "Roland <cadlite@localhost>",
+      "synopsis": "Parametrisches 3D-CAD für den 3D-Druck",
+      "description": "Skizzen, Extrusion, Booleans, Verrunden, Parameter. Export als STL, 3MF und STEP.",
+      "desktop": {
+        "entry": {
+          "Name": "CadLite",
+          "Comment": "3D-CAD für den 3D-Druck",
+          "Keywords": "CAD;3D;STL;Druck;Fusion;",
+          "StartupWMClass": "cadlite"
+        }
+      },
+      "artifactName": "CadLite-${version}-${arch}.${ext}",
+      "executableArgs": [
+        "--no-sandbox"
+      ]
+    },
+    "deb": {
+      "depends": [
+        "libgtk-3-0",
+        "libnotify4",
+        "libnss3",
+        "libxss1",
+        "libxtst6",
+        "xdg-utils",
+        "libatspi2.0-0",
+        "libuuid1",
+        "libsecret-1-0"
+      ]
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "friedlro",
+      "repo": "cadlite"
+    },
+    "win": {
+      "target": [
+        "nsis",
+        "zip"
+      ],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "perMachine": false
+    },
+    "mac": {
+      "target": [
+        "dmg",
+        "zip"
+      ],
+      "category": "public.app-category.graphics-design",
+      "icon": "build/icon.png"
+    },
+    "artifactName": "CadLite-${version}-${os}-${arch}.${ext}"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/friedlro/cadlite.git"
+  }
+}

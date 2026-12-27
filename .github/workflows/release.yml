@@ -1,0 +1,34 @@
+name: Release
+
+# Neues Release bauen: Version in package.json erhöhen, committen, dann
+#   git tag v1.2.0 && git push origin v1.2.0
+# Der Workflow baut Linux, Windows und macOS und legt alles in ein GitHub-Release.
+# Die installierte App findet das Release über „Update“ in der Werkzeugleiste.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - name: Bauen und veröffentlichen
+        run: npx electron-builder --publish always
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
